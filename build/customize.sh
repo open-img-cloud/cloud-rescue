@@ -33,6 +33,7 @@ ROOTFS="$HERE/rootfs"
 [[ -f "$QCOW2" ]] || { echo "::error::qcow2 not found: $QCOW2" >&2; exit 1; }
 echo "[customize] target: $QCOW2"
 
+# All packages are brought up to date first: a -rN rebuild exists to pick up fixes.
 # Repair tools. BaseOS/AppStream first (must all install), then EPEL (best effort: a
 # package missing from EPEL must not break the build, it is reported below).
 BASE_PKGS=(
@@ -44,6 +45,7 @@ BASE_PKGS=(
 EPEL_PKGS=(ntfs-3g ntfsprogs testdisk ddrescue ncdu htop)
 
 virt-customize -a "$QCOW2" \
+  --run-command 'dnf -y upgrade' \
   --run-command 'dnf -y install epel-release' \
   --run-command "dnf -y install ${BASE_PKGS[*]}" \
   --run-command "dnf -y --setopt=strict=0 install ${EPEL_PKGS[*]}; for p in ${EPEL_PKGS[*]}; do rpm -q \$p >/dev/null || echo \"::warning::EPEL package \$p not installed\"; done" \

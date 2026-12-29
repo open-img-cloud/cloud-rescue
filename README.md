@@ -144,7 +144,9 @@ root filesystem grown, passwordless `sudo`, IPv6 address and egress.
 ## How releases happen
 
 1. Every day at 07:17 UTC a watcher looks for a new Rocky Linux 9 image and opens a pull
-   request that bumps [`VERSION`](VERSION).
+   request that bumps [`VERSION`](VERSION). Once the published build is
+   over 30 days old, it proposes a rebuild of the same version with fresh packages, named `-rN`
+   (`9.9-20261112.0-r1`).
 2. Merging it is all it takes: the release is tagged, built, signed, boot-tested and
    published, then `latest/` and the [catalog](https://openimages.cloud/images/) move to it.
 
