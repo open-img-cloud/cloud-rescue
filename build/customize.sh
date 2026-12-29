@@ -33,6 +33,10 @@ ROOTFS="$HERE/rootfs"
 [[ -f "$QCOW2" ]] || { echo "::error::qcow2 not found: $QCOW2" >&2; exit 1; }
 echo "[customize] target: $QCOW2"
 
+# All packages are brought up to date first: a -rN rebuild exists to pick up fixes. This can
+# install a new kernel, and kernel-install copies its command line from /etc/kernel/cmdline
+# or, without that file, from /proc/cmdline: here, the one of the libguestfs appliance, whose
+# root= does not exist in the image. Save the image's own command line there first.
 # Repair tools. BaseOS/AppStream first (must all install), then EPEL (best effort: a
 # package missing from EPEL must not break the build, it is reported below).
 BASE_PKGS=(
@@ -44,6 +48,8 @@ BASE_PKGS=(
 EPEL_PKGS=(ntfs-3g ntfsprogs testdisk ddrescue ncdu htop)
 
 virt-customize -a "$QCOW2" \
+  --run-command '[ -s /etc/kernel/cmdline ] || sed -n "s/^options //p" "$(ls /boot/loader/entries/*.conf | grep -v rescue | sort -V | tail -n1)" | sed "s/ *[$]tuned_params//" > /etc/kernel/cmdline; grep -q "root=" /etc/kernel/cmdline' \
+  --run-command 'dnf -y upgrade' \
   --run-command 'dnf -y install epel-release' \
   --run-command "dnf -y install ${BASE_PKGS[*]}" \
   --run-command "dnf -y --setopt=strict=0 install ${EPEL_PKGS[*]}; for p in ${EPEL_PKGS[*]}; do rpm -q \$p >/dev/null || echo \"::warning::EPEL package \$p not installed\"; done" \
@@ -168,6 +174,13 @@ for f in $(globs '/etc/fstab' '/etc/kernel/cmdline' '/boot/loader/entries/*.conf
       exit 1
     fi
   done
+done
+# Every boot entry, new kernels included, must boot the root filesystem of this image.
+for f in $(globs '/boot/loader/entries/*.conf'); do
+  g download "$f" "$work/check"
+  echo "[customize] $(basename "$f"): $(grep '^options' "$work/check")"
+  grep -q '^options.*root=LABEL=cloudrescue' "$work/check" \
+    || { echo "::error::$f does not boot from LABEL=cloudrescue" >&2; exit 1; }
 done
 rm -rf "$work"
 ((patched > 0)) || { echo "::error::no boot or fstab file referenced the old UUIDs" >&2; exit 1; }
