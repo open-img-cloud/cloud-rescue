@@ -20,11 +20,11 @@
   <a href="https://github.com/open-img-cloud/cloud-rescue/issues">Report an issue</a>
 </p>
 
-Rescue image (qcow2) for **OpenStack** and **Proxmox**: boot it next to the disk of a VM that
-no longer starts, mount that disk with one command, and repair it (fstab, boot loader, full
-filesystem, lost SSH key, broken network configuration). Built on Rocky Linux 9 with the repair
-tools preinstalled, signed with Sigstore cosign and boot-tested on a real OpenStack before it is
-published.
+Rescue image (qcow2) for **OpenStack** and **Proxmox**: boot it next to the disk of a VM that no
+longer starts, mount that disk with one command, and repair it (fstab, boot loader, full filesystem,
+lost SSH key, broken network configuration). Built on Rocky Linux 9 with the repair tools
+preinstalled, signed with Sigstore cosign and boot-tested on a real OpenStack before it becomes the
+`latest/` version.
 
 ## At a glance
 
